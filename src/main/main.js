@@ -7,6 +7,7 @@ const backend = require('./backend-client');
 const log = require('./log');
 const config = require('./config');
 const policy = require('./security-policy');
+const updater = require('./updater');
 
 // Avant que l'application soit prête : protocole optipc:// déclaré comme sûr.
 policy.registerScheme(protocol);
@@ -98,6 +99,7 @@ function start() {
     backend.start({ userDataDir });
     ipc.register();
     createWindow();
+    updater.start({ app });
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

@@ -25,7 +25,7 @@ id_args=(-c user.name=Claude -c user.email=noreply@anthropic.com)
 # --- 1. Commit automatique (seulement si les tests passent) ---
 if [ -n "$(git status --porcelain)" ]; then
   # Garde-fou : ne jamais envoyer de fichier ressemblant à un secret.
-  if git status --porcelain --untracked-files=all | grep -qiE '(\.env($|\.)|\.pem$|\.key$|\.pfx$|\.p12$|id_rsa|credentials|secret)'; then
+  if git status --porcelain --untracked-files=all | grep -qiE '(\.env($|\.)|\.pem$|\.key$|\.pfx$|\.p12$|id_rsa|credentials|secret|update-token\.json)'; then
     say "Mise à jour automatique suspendue : un fichier ressemblant à un secret a été modifié. Rien n'a été envoyé."
     exit 0
   fi

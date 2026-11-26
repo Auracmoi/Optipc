@@ -8,3 +8,4 @@ dist/
 *.key
 *.pfx
 test/e2e/screenshots/
+src/main/update-token.json

@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const backend = require('./backend-client');
 const config = require('./config');
+const updater = require('./updater');
 const { isTrustedSender } = require('./security-policy');
 
 const UNTRUSTED = Object.freeze({ ok: false, error: 'Appel refusé : origine inconnue.', code: 'UNTRUSTED_SENDER' });
@@ -77,6 +78,11 @@ function register() {
     (isTrustedSender(event.senderFrame) ? guarded('monitor:kill', [pid, name, selfPids()]) : UNTRUSTED));
 
   handleLocal('config:get', () => config.get());
+  handleLocal('update:status', () => updater.getStatus());
+  handleLocal('update:install', () => updater.install());
+  updater.onStatus((status) => {
+    for (const w of BrowserWindow.getAllWindows()) w.webContents.send('update:status', status);
+  });
   handleLocal('config:setReadOnly', (value) => config.setReadOnly(value));
 
   backend.onEvent((event, payload) => {

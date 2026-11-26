@@ -9,6 +9,7 @@ Le propriétaire veut que le dépôt `Auracmoi/Optipc` soit mis à jour automati
 - Travailler directement sur la branche `main`, sans pull request, sauf demande contraire.
 - À la fin de chaque réponse, le hook `.claude/hooks/auto-sync.sh` fait le commit de toutes les modifications (si `npm test` passe), puis les envoie (push) sur `main`.
 - Ne jamais demander, saisir ni enregistrer de token ou d'identifiant pour ça. Si l'envoi exige des identifiants, s'arrêter et le signaler en une ligne.
+- Le token de mise à jour de l'application vit uniquement dans le secret GitHub `OPTIPC_UPDATE_TOKEN` (inséré par `.github/workflows/release.yml`). Ne jamais le lire, l'afficher ni committer `src/main/update-token.json`.
 - Jamais de `git push --force`. Si le dépôt distant a avancé, récupérer (`git pull --rebase`) puis réessayer.
 - Auteur des commits : `Claude <noreply@anthropic.com>`.
 

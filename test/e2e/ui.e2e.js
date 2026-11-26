@@ -50,6 +50,14 @@ const go = (page, id) => page.click(`[data-page="${id}"]`);
 const toasts = (page) => page.$$eval('.toast', (els) => els.map((e) => e.textContent.trim()));
 const confirm = (page) => page.click('.modal [data-r="1"]');
 
+test('mise à jour prête : bouton de redémarrage', async (t) => {
+  const page = await open(t);
+  await page.waitForSelector('#update-install');
+  assert.match(await page.textContent('#update-box'), /Version 0\.2\.0 prête/);
+  await page.click('#update-install');
+  await page.waitForFunction(() => window.__calls.includes('update.install'));
+});
+
 test('tableau de bord : score et recommandations', async (t) => {
   const page = await open(t);
   await page.waitForSelector('.score-ring .value strong:has-text("46")');

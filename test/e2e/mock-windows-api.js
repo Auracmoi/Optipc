@@ -31,6 +31,12 @@
   const refuse = () => fail('Mode lecture seule activé : aucune modification du PC n\'est possible.');
   window.__calls = []; // journal des appels d'écriture, lu par les tests
   const api = {
+    update: {
+      // Une mise à jour simulée, déjà téléchargée.
+      status: () => ok({ state: 'ready', version: '0.2.0', percent: 100, error: null }, 10),
+      install: () => { window.__calls.push('update.install'); return ok(true, 10); },
+      onStatus: () => () => {},
+    },
     config: {
       get: () => ok({ readOnly }, 10),
       setReadOnly: (v) => { readOnly = v; return ok({ readOnly }, 10); },

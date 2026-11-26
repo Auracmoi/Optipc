@@ -7,6 +7,15 @@ const call = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
 // Seules ces fonctions sont accessibles à l'interface (pas d'accès direct à Node.js).
 contextBridge.exposeInMainWorld('api', {
   appInfo: call('app:info'),
+  update: {
+    status: call('update:status'),
+    install: call('update:install'),
+    onStatus: (cb) => {
+      const listener = (_e, status) => cb(status);
+      ipcRenderer.on('update:status', listener);
+      return () => ipcRenderer.removeListener('update:status', listener);
+    },
+  },
   config: {
     get: call('config:get'),
     setReadOnly: call('config:setReadOnly'),

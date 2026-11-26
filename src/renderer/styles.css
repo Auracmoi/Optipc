@@ -284,6 +284,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ---- Mode lecture seule : les actions qui modifient le PC sont grisées (le refus réel se fait côté système) ---- */
 body.read-only [data-write] { opacity: .4; pointer-events: none; }
+.update-ready { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; font-size: 12.5px; color: var(--text); }
 .read-only-toggle { gap: 10px; margin-bottom: 10px; color: var(--text-dim); font-size: 13px; cursor: pointer; }
 .read-only-toggle .switch { width: 36px; height: 20px; }
 .read-only-toggle .switch .track::after { width: 14px; height: 14px; }

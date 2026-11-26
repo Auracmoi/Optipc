@@ -67,6 +67,19 @@ Le fichier `dist\OptiPC Setup 0.1.0.exe` est créé (il est aussi construit auto
 
 > L'exécutable n'est pas signé numériquement : Windows SmartScreen affichera « Windows a protégé votre ordinateur ». Pour le distribuer au public, il faudra un certificat de signature de code.
 
+## Mise à jour automatique (dépôt privé)
+
+L'application installée vérifie toutes les 6 heures les versions publiées dans *Releases*, télécharge la nouvelle en arrière-plan, puis propose « Redémarrer pour installer » en bas du menu (sinon elle s'installe à la fermeture).
+
+**Mise en place, une seule fois :**
+
+1. Créez un token GitHub *fine-grained* : Settings > Developer settings > Personal access tokens > Fine-grained tokens. Accès : **uniquement le dépôt `Optipc`**, permission **Contents : Read-only**, rien d'autre.
+2. Dans le dépôt : Settings > Secrets and variables > Actions > *New repository secret*, nom **`OPTIPC_UPDATE_TOKEN`**, valeur : le token.
+
+Le token n'est jamais dans le code : la construction officielle l'insère dans l'installateur. Une personne qui extrait l'installateur pourrait le lire ; en lecture seule et limité à ce dépôt, il permet seulement de lire le code et les versions. Distribuez donc l'installateur uniquement à des personnes de confiance tant que le dépôt est privé, et révoquez le token en cas de fuite.
+
+**Publier une version :** mettez à jour `version` dans `package.json`, puis poussez l'étiquette correspondante (`git tag v0.2.0 && git push origin v0.2.0`). GitHub construit l'installateur et le publie (circuit `.github/workflows/release.yml`).
+
 ## Vérifier sur un vrai Windows
 
 1. **Automatiquement, à chaque envoi sur GitHub** : l'onglet *Actions* du dépôt lance sur une machine Windows les tests, le contrôle ci-dessous, puis construit l'installateur. Il se télécharge dans le résumé de l'exécution (« OptiPC-installateur-windows »).
@@ -86,13 +99,13 @@ Chaque lecture système (mesures, nettoyage en mode mesure, démarrage, réglage
 npm test
 ```
 
-41 tests unitaires : sécurité du nettoyage (liens symboliques, fichiers récents, chemins interdits), règles du diagnostic, garde-fous de fermeture des processus, mode lecture seule, lecture des réponses de Windows, scripts PowerShell, cohérence entre l'interface, le relais et le moteur, politique de sécurité (protocole, liens externes, expéditeurs).
+45 tests unitaires : sécurité du nettoyage (liens symboliques, fichiers récents, chemins interdits), règles du diagnostic, garde-fous de fermeture des processus, mode lecture seule, lecture des réponses de Windows, scripts PowerShell, cohérence entre l'interface, le relais et le moteur, politique de sécurité (protocole, liens externes, expéditeurs), token de mise à jour jamais suivi par git.
 
 ```bash
 npm run test:e2e
 ```
 
-9 tests de bout en bout : la vraie application Electron (lancement, réactivité, moteur séparé, lecture seule conservée au redémarrage) et chaque écran avec un faux PC Windows (`test/e2e/mock-windows-api.js`). Ils demandent Playwright et son Chromium (`npm i -D playwright` puis `npx playwright install chromium`). Sous Linux sans écran, préfixer par `xvfb-run -a`.
+10 tests de bout en bout : la vraie application Electron (lancement, réactivité, moteur séparé, lecture seule conservée au redémarrage) et chaque écran avec un faux PC Windows (`test/e2e/mock-windows-api.js`). Ils demandent Playwright et son Chromium (`npm i -D playwright` puis `npx playwright install chromium`). Sous Linux sans écran, préfixer par `xvfb-run -a`.
 
 ## Structure
 

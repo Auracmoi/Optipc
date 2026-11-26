@@ -36,6 +36,7 @@
           <span class="switch"><input type="checkbox" id="read-only" ${ctx.readOnly ? 'checked' : ''} aria-label="Mode lecture seule"><span class="track"></span></span>
           <span>Lecture seule</span>
         </label>
+        <div id="update-box"></div>
         <div class="admin-state">${adminText}</div>
         <div>${esc(ctx.info.hostname || '')}</div>
       </div>`;
@@ -55,6 +56,27 @@
         window.U.toast(err.message, 'error');
       }
     });
+  }
+
+  function renderUpdate(status) {
+    const box = document.getElementById('update-box');
+    if (!box) return;
+    if (status?.state === 'ready') {
+      box.innerHTML = `<div class="update-ready">Version ${esc(status.version)} prête<button class="btn btn-sm btn-primary" id="update-install">Redémarrer pour installer</button></div>`;
+      box.querySelector('#update-install').addEventListener('click', async (e) => {
+        e.currentTarget.disabled = true;
+        try {
+          await call(window.api.update.install);
+        } catch (err) {
+          e.currentTarget.disabled = false;
+          window.U.toast(err.message, 'error');
+        }
+      });
+    } else if (status?.state === 'downloading') {
+      box.innerHTML = `<div class="update-ready faint">Mise à jour ${esc(status.version || '')} : ${Number(status.percent) || 0} %</div>`;
+    } else {
+      box.innerHTML = '';
+    }
   }
 
   function applyReadOnly(value) {
@@ -120,6 +142,8 @@
     }
     renderSidebar();
     navigate('dashboard');
+    window.api.update.onStatus(renderUpdate);
+    call(window.api.update.status).then(renderUpdate).catch(() => {});
   }
 
   boot();

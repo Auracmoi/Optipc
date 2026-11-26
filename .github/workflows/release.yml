@@ -1,0 +1,54 @@
+# Publication d'une version : poussez une étiquette « v0.2.0 » (identique à "version" dans package.json).
+# GitHub construit l'installateur Windows et le publie dans Releases, avec latest.yml pour la mise à jour automatique.
+#
+# Prérequis (une seule fois) : secret OPTIPC_UPDATE_TOKEN = token GitHub à grain fin,
+# limité au dépôt Optipc, permission « Contents : Read-only ». Il est inséré dans
+# l'application pour qu'elle puisse télécharger les mises à jour d'un dépôt privé.
+name: Publication
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write # pour créer la Release (token intégré de GitHub Actions, rien à fournir)
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Vérifier que l'étiquette correspond à la version
+        shell: bash
+        run: |
+          expected="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "Étiquette $GITHUB_REF_NAME différente de la version du package.json ($expected)."
+            exit 1
+          fi
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Tests unitaires
+        run: npm test
+
+      - name: Contrôle Windows en lecture seule
+        run: npm run check:windows
+
+      - name: Insérer le token de mise à jour (lecture seule)
+        run: node scripts/write-update-token.js
+        env:
+          OPTIPC_UPDATE_TOKEN: ${{ secrets.OPTIPC_UPDATE_TOKEN }}
+
+      - name: Construire et publier
+        run: npx electron-builder --win nsis --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
