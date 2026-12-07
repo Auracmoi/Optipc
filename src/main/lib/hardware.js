@@ -203,7 +203,8 @@ async function collect() {
 async function throttleTest({ seconds = 5 } = {}) {
   if (process.platform !== 'win32') return { supported: false };
   const ms = Math.min(Math.max(seconds, 3), 10) * 1000;
-  const code = `const end = Date.now() + ${ms + 8000}; let x = 0; while (Date.now() < end) { x += Math.sqrt(x + 1); if (x > 1e12) x = 0; }`;
+  // Les tâches tournent jusqu'à terminate() (bloc finally) ; la limite de 2 min n'est qu'une sécurité.
+  const code = `const end = Date.now() + 120000; let x = 0; while (Date.now() < end) { x += Math.sqrt(x + 1); if (x > 1e12) x = 0; }`;
   const workers = Array.from({ length: Math.max(1, os.cpus().length) }, () => new Worker(code, { eval: true }));
   try {
     await new Promise((r) => setTimeout(r, 500));

@@ -23,12 +23,22 @@ function init({ userDataDir }) {
 }
 
 async function read() {
+  let text;
   try {
-    const data = JSON.parse(await fs.readFile(journalFile, 'utf8'));
-    return Array.isArray(data?.entries) ? data.entries : [];
+    text = await fs.readFile(journalFile, 'utf8');
   } catch {
-    return [];
+    return []; // pas encore de journal
   }
+  try {
+    const data = JSON.parse(text);
+    if (Array.isArray(data?.entries)) return data.entries;
+  } catch {
+    /* fichier abîmé : traité ci-dessous */
+  }
+  // Fichier abîmé : on le met de côté au lieu de l'écraser, pour ne pas perdre l'historique.
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  await fs.rename(journalFile, journalFile.replace(/\.json$/, `.corrupt-${stamp}.json`)).catch(() => {});
+  return [];
 }
 
 function append(entry) {

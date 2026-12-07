@@ -107,7 +107,7 @@ powershell -ExecutionPolicy Bypass -File outils/analyse-approfondie.ps1
 npm test
 ```
 
-56 tests unitaires : sécurité du nettoyage (liens symboliques, fichiers récents, chemins interdits), règles du diagnostic, garde-fous de fermeture des processus, mode lecture seule, lecture des réponses de Windows, scripts PowerShell, cohérence entre l'interface, le relais et le moteur, politique de sécurité (protocole, liens externes, expéditeurs), token de mise à jour jamais suivi par git, analyse du démarrage, du matériel et de la santé, journal de mesures, script autonome à jour et sans commande d'écriture.
+59 tests unitaires : sécurité du nettoyage (liens symboliques, fichiers récents, chemins interdits), règles du diagnostic, garde-fous de fermeture des processus, mode lecture seule, lecture des réponses de Windows, scripts PowerShell, cohérence entre l'interface, le relais et le moteur, politique de sécurité (protocole, liens externes, expéditeurs), token de mise à jour jamais suivi par git, analyse du démarrage, du matériel et de la santé, journal de mesures, script autonome à jour et sans commande d'écriture.
 
 ```bash
 npm run test:e2e

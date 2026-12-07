@@ -28,7 +28,7 @@
   let scanCb = null;
   let readOnly = false;
   // Mêmes opérations protégées que WRITE_CHANNELS dans src/main/ipc.js.
-  const WRITES = new Set(['monitor.kill', 'cleaner.clean', 'startup.toggle', 'tweaks.apply', 'tweaks.revert', 'tweaks.restorePoint', 'security.removeThreats', 'security.scan', 'security.update']);
+  const WRITES = new Set(['monitor.kill', 'cleaner.clean', 'startup.toggle', 'tweaks.apply', 'tweaks.revert', 'tweaks.restorePoint', 'security.removeThreats', 'security.scan', 'security.update', 'journal.measure']);
   const refuse = () => fail('Mode lecture seule activé : aucune modification du PC n\'est possible.');
   window.__calls = []; // journal des appels d'écriture, lu par les tests
   const api = {

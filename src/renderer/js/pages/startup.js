@@ -47,8 +47,8 @@
         const wanted = input.checked;
         input.disabled = true;
         try {
-          await call(window.api.startup.toggle, input.dataset.id, wanted);
           const item = data.items.find((x) => x.id === input.dataset.id);
+          await call(window.api.startup.toggle, input.dataset.id, wanted, item?.name);
           if (item) item.enabled = wanted;
           toast(`${item ? item.name : 'Programme'} ${wanted ? 'activé' : 'désactivé'} au démarrage.`, 'success');
           if (alive) render(root, ctx, data);

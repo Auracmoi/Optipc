@@ -44,7 +44,7 @@ $r.tasks = @($tasks)
 $svc = New-Object System.Collections.ArrayList
 foreach ($s in @(Get-CimInstance Win32_Service -Filter "StartMode='Auto'")) {
   $p = [string]$s.PathName
-  if (-not $p -or $p -match '\\\\windows\\\\|\\\\microsoft') { continue }
+  if (-not $p -or $p -match '\\\\windows\\\\|\\\\microsoft|\\\\program files( \\(x86\\))?\\\\windows ') { continue }
   [void]$svc.Add(@{ name = [string]$s.Name; display = [string]$s.DisplayName; state = [string]$s.State; path = $p })
 }
 $r.services = @($svc)

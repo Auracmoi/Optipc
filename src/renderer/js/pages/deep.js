@@ -139,6 +139,9 @@
       el.hidden = !s.started;
     });
     currentRoot.querySelector('#deep-intro').hidden = s.started;
+    // Après un aller-retour sur une autre page, le bouton reste bloqué tant que l'analyse tourne.
+    const run = currentRoot.querySelector('#deep-run');
+    if (run && !run.querySelector('.spinner')) run.disabled = Boolean(s.running);
     const btn = currentRoot.querySelector('#throttle-btn');
     if (btn) btn.addEventListener('click', runThrottle);
   }
@@ -163,6 +166,7 @@
     s.running = false;
     s.at = Date.now();
     restore();
+    render();
   }
 
   async function runThrottle() {

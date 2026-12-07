@@ -41,13 +41,17 @@ Write-Host '[2/7] Démarrage...'
 $OptArgs = '{}' | ConvertFrom-Json
 try {
   $json = & {
-    $denied = $false
-    $events = @()
-    try {
-      $events = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Diagnostics-Performance/Operational'; Id = 100,101,102,103,106,109 } -MaxEvents 400 -ErrorAction Stop)
-    } catch {
-      if ($_.Exception -is [System.UnauthorizedAccessException] -or "$($_.Exception.Message)" -match 'unauthori|non autoris|denied|refus') { $denied = $true }
+    $log = 'Microsoft-Windows-Diagnostics-Performance/Operational'
+    # Renvoie les événements et indique si Windows a refusé l'accès (sans variable partagée entre portées).
+    function Read-Perf($filter, $max) {
+      try { return @{ ev = @(Get-WinEvent -FilterHashtable $filter -MaxEvents $max -ErrorAction Stop); denied = $false } }
+      catch { return @{ ev = @(); denied = ($_.Exception -is [System.UnauthorizedAccessException] -or "$($_.Exception.Message)" -match 'unauthori|non autoris|denied|refus') } }
     }
+    # Deux lectures séparées : les coupables (nombreux) ne doivent pas évincer l'historique des démarrages.
+    $boots = Read-Perf @{ LogName = $log; Id = 100 } 60
+    $culprits = Read-Perf @{ LogName = $log; Id = 101,102,103,106,109; StartTime = (Get-Date).AddDays(-30) } 300
+    $denied = [bool]($boots.denied -or $culprits.denied)
+    $events = @($boots.ev) + @($culprits.ev)
     $keep = @('BootTime','MainPathBootTime','BootPostBootTime','Name','FriendlyName','TotalTime','DegradationTime')
     $out = New-Object System.Collections.ArrayList
     foreach ($e in $events) {
@@ -160,7 +164,7 @@ try {
     $svc = New-Object System.Collections.ArrayList
     foreach ($s in @(Get-CimInstance Win32_Service -Filter "StartMode='Auto'")) {
       $p = [string]$s.PathName
-      if (-not $p -or $p -match '\\windows\\|\\microsoft') { continue }
+      if (-not $p -or $p -match '\\windows\\|\\microsoft|\\program files( \(x86\))?\\windows ') { continue }
       [void]$svc.Add(@{ name = [string]$s.Name; display = [string]$s.DisplayName; state = [string]$s.State; path = $p })
     }
     $r.services = @($svc)

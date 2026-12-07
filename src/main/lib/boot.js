@@ -12,13 +12,17 @@
 const { runPowerShell, asArray } = require('./powershell');
 
 const BOOT_SCRIPT = `
-$denied = $false
-$events = @()
-try {
-  $events = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Diagnostics-Performance/Operational'; Id = 100,101,102,103,106,109 } -MaxEvents 400 -ErrorAction Stop)
-} catch {
-  if ($_.Exception -is [System.UnauthorizedAccessException] -or "$($_.Exception.Message)" -match 'unauthori|non autoris|denied|refus') { $denied = $true }
+$log = 'Microsoft-Windows-Diagnostics-Performance/Operational'
+# Renvoie les événements et indique si Windows a refusé l'accès (sans variable partagée entre portées).
+function Read-Perf($filter, $max) {
+  try { return @{ ev = @(Get-WinEvent -FilterHashtable $filter -MaxEvents $max -ErrorAction Stop); denied = $false } }
+  catch { return @{ ev = @(); denied = ($_.Exception -is [System.UnauthorizedAccessException] -or "$($_.Exception.Message)" -match 'unauthori|non autoris|denied|refus') } }
 }
+# Deux lectures séparées : les coupables (nombreux) ne doivent pas évincer l'historique des démarrages.
+$boots = Read-Perf @{ LogName = $log; Id = 100 } 60
+$culprits = Read-Perf @{ LogName = $log; Id = 101,102,103,106,109; StartTime = (Get-Date).AddDays(-30) } 300
+$denied = [bool]($boots.denied -or $culprits.denied)
+$events = @($boots.ev) + @($culprits.ev)
 $keep = @('BootTime','MainPathBootTime','BootPostBootTime','Name','FriendlyName','TotalTime','DegradationTime')
 $out = New-Object System.Collections.ArrayList
 foreach ($e in $events) {
@@ -124,23 +128,34 @@ async function analyze() {
 
 /**
  * Compare la médiane des démarrages avant et après chaque changement daté.
- * Il faut au moins 1 démarrage de chaque côté ; le résultat n'est « fiable » qu'à partir de 3.
+ * Les fenêtres s'arrêtent aux changements voisins séparés par au moins un démarrage :
+ * l'effet d'un changement n'est pas attribué à un autre. Des changements faits sans
+ * redémarrage entre eux sont mesurés ensemble (« groupés ») et jamais jugés fiables
+ * individuellement. Résultat « fiable » à partir de 3 démarrages de chaque côté.
  * Fonction pure, testée.
  */
 function impactOf(changes, boots, { window = 5 } = {}) {
-  const sorted = [...boots].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  return changes.map((c) => {
-    const t = Date.parse(c.at);
-    const before = sorted.filter((b) => Date.parse(b.at) < t).slice(-window);
-    const after = sorted.filter((b) => Date.parse(b.at) > t).slice(0, window);
-    const b = median(before.map((x) => x.totalMs));
-    const a = median(after.map((x) => x.totalMs));
-    if (b === null || a === null) return { ...c, beforeMs: b, afterMs: a, deltaPct: null, verdict: 'attente', reliable: false };
+  const bootTimes = boots.map((b) => ({ t: Date.parse(b.at), ms: b.totalMs })).sort((a, b) => a.t - b.t);
+  const interval = (t) => bootTimes.filter((b) => b.t < t).length; // nb de démarrages avant t
+  const times = changes.map((c) => Date.parse(c.at));
+  return changes.map((c, i) => {
+    const t = times[i];
+    const k = interval(t);
+    const others = times.filter((_, j) => j !== i);
+    const prev = Math.max(-Infinity, ...others.filter((x) => x < t && interval(x) < k));
+    const next = Math.min(Infinity, ...others.filter((x) => x > t && interval(x) > k));
+    const grouped = others.some((x) => interval(x) === k);
+    const before = bootTimes.filter((b) => b.t < t && b.t > prev).slice(-window);
+    const after = bootTimes.filter((b) => b.t > t && b.t < next).slice(0, window);
+    const b = median(before.map((x) => x.ms));
+    const a = median(after.map((x) => x.ms));
+    const samples = { before: before.length, after: after.length };
+    if (b === null || a === null) return { ...c, beforeMs: b, afterMs: a, deltaPct: null, verdict: 'attente', reliable: false, grouped, samples };
     const deltaPct = Math.round(((a - b) / b) * 100);
-    const reliable = before.length >= 3 && after.length >= 3;
+    const reliable = before.length >= 3 && after.length >= 3 && !grouped;
     // Le temps de démarrage varie naturellement d'environ 10 % : en dessous, pas de conclusion.
     const verdict = deltaPct <= -10 ? 'gain' : deltaPct >= 10 ? 'perte' : 'neutre';
-    return { ...c, beforeMs: b, afterMs: a, deltaPct, verdict, reliable, samples: { before: before.length, after: after.length } };
+    return { ...c, beforeMs: b, afterMs: a, deltaPct, verdict, reliable, grouped, samples };
   });
 }
 

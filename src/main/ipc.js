@@ -41,6 +41,8 @@ const WRITE_CHANNELS = new Set([
   'security:removeThreats',
   // Defender peut mettre des fichiers en quarantaine pendant une analyse, et la mise à jour modifie le système.
   'security:scan', 'security:update',
+  // Écrit un fichier de test de 128 Mo (supprimé ensuite) et le journal : refusé pour tenir la promesse « rien n'est modifié ».
+  'journal:measure',
 ]);
 
 const READ_ONLY_REFUSAL = Object.freeze({

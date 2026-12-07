@@ -62,8 +62,8 @@ const HANDLERS = {
   'cleaner:clean': async (ids) => recorded('cleaner:clean', { label: 'Nettoyage du disque', ids }, async () => cleaner.clean(ids, { isAdmin: await admin() })),
 
   'startup:list': () => startup.list(),
-  'startup:toggle': async (id, enabled) =>
-    recorded('startup:toggle', { id, enabled: Boolean(enabled), label: `${String(id).split('|').pop()} ${enabled ? 'activé' : 'désactivé'} au démarrage` }, async () =>
+  'startup:toggle': async (id, enabled, name) =>
+    recorded('startup:toggle', { id, enabled: Boolean(enabled), label: `${typeof name === 'string' && name.trim() ? name.trim().slice(0, 80) : String(id).split('|').pop()} ${enabled ? 'activé' : 'désactivé'} au démarrage` }, async () =>
       startup.setEnabled(id, enabled, { isAdmin: await admin() })),
 
   'tweaks:list': () => tweaks.list(),

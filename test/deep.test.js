@@ -190,3 +190,42 @@ test('script autonome à jour, lecture seule, encodé pour Windows PowerShell 5.
   }
   assert.equal(gen.PARTS.length, 7);
 });
+
+test("impact : l'effet d'un changement n'est pas attribué à son voisin", () => {
+  // 3 démarrages à 40 s, changement A, 3 à 40 s, changement B, 3 à 28 s.
+  const secs = [40, 40, 40, 40, 40, 40, 28, 28, 28];
+  const boots = secs.map((s, i) => ({ at: ago(20 - i), totalMs: s * 1000 }));
+  const a = { at: ago(16.5), action: 'tweaks:apply', id: 'transparency' };
+  const b = { at: ago(13.5), action: 'startup:toggle', id: 'x' };
+  const [ra, rb] = boot.impactOf([a, b], boots);
+  assert.equal(ra.verdict, 'neutre', 'A seul : aucun effet');
+  assert.equal(ra.reliable, true);
+  assert.equal(rb.verdict, 'gain');
+  // Deux changements sans redémarrage entre eux : mesurés ensemble, jamais « fiables » seuls.
+  const c = { at: ago(13.4), action: 'tweaks:apply', id: 'animations' };
+  const [, g1, g2] = boot.impactOf([a, b, c], boots);
+  assert.equal(g1.grouped && g2.grouped, true);
+  assert.equal(g1.reliable || g2.reliable, false);
+  assert.equal(g1.verdict, 'gain');
+});
+
+test('journal abîmé : mis de côté, jamais écrasé', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'optipc-journal-'));
+  try {
+    journal.init({ userDataDir: dir });
+    fs.writeFileSync(path.join(dir, 'journal.json'), '{"entries": [ tronqué');
+    await journal.recordChange('cleaner:clean', {});
+    const files = fs.readdirSync(dir);
+    assert.ok(files.some((f) => /^journal\.corrupt-.*\.json$/.test(f)), files.join(', '));
+    assert.equal((await journal.read()).length, 1);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('la mesure du journal est refusée en lecture seule (elle écrit un fichier de test)', () => {
+  const ipc = fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'ipc.js'), 'utf8');
+  const block = ipc.slice(ipc.indexOf('const WRITE_CHANNELS'), ipc.indexOf(']);', ipc.indexOf('const WRITE_CHANNELS')));
+  assert.match(block, /'journal:measure'/);
+  assert.doesNotMatch(block, /'deep:/, "l'analyse approfondie reste disponible en lecture seule");
+});

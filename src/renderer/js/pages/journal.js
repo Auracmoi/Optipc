@@ -53,7 +53,7 @@
             const canRevert = c.action === 'tweaks:apply' && !c.reverted && c.reliable && (c.verdict === 'neutre' || c.verdict === 'perte');
             return `<div class="list-item">
               <div class="grow">
-                <div class="title">${esc(c.label || c.action)}${c.reverted ? ' <span class="badge">Annulé depuis</span>' : ''}</div>
+                <div class="title">${esc(c.label || c.action)}${c.reverted ? ' <span class="badge">Annulé depuis</span>' : ''}${c.grouped ? ' <span class="badge" title="Fait sans redémarrage entre eux : leur effet est mesuré ensemble">Mesuré avec d\'autres changements</span>' : ''}</div>
                 <div class="desc">${esc(fmtDate(c.at))}</div>
                 <div class="row" style="gap:8px;margin-top:4px;flex-wrap:wrap">${verdictHtml(c)}</div>
               </div>
@@ -105,9 +105,9 @@
       root.innerHTML = `
         <div class="page-header">
           <div><h1>Journal des mesures</h1><p>Chaque optimisation est mesurée : vous voyez le gain réel, pas une promesse.</p></div>
-          <div class="page-actions"><button class="btn btn-primary" id="measure-btn">${I.play} Mesurer maintenant</button></div>
+          <div class="page-actions"><button class="btn btn-primary" id="measure-btn" data-write>${I.play} Mesurer maintenant</button></div>
         </div>
-        <div class="banner info">${I.info}<div><strong>Mode d'emploi.</strong> 1. Mesurez une première fois (référence). 2. Appliquez des optimisations. 3. Redémarrez au moins 3 fois avec « Redémarrer ». 4. Mesurez à nouveau : OptiPC compare. La mesure dure environ 10 secondes et ne modifie rien.</div></div>
+        <div class="banner info">${I.info}<div><strong>Mode d'emploi.</strong> 1. Mesurez une première fois (référence). 2. Appliquez des optimisations. 3. Redémarrez au moins 3 fois avec « Redémarrer ». 4. Mesurez à nouveau : OptiPC compare. La mesure dure environ 10 secondes : elle écrit un fichier de test temporaire, aussitôt supprimé (indisponible en lecture seule).</div></div>
         <div id="journal-content"></div>`;
       root.querySelector('#measure-btn').addEventListener('click', async (e) => {
         const restore = busy(e.currentTarget, 'Mesure…');
