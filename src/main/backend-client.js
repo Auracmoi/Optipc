@@ -20,6 +20,12 @@ const LONG_TIMEOUTS = {
   'security:audit': 6 * 60_000,
   'tweaks:restorePoint': 4 * 60_000,
   'diagnostics:run': 6 * 60_000,
+  'deep:boot': 3 * 60_000,
+  'deep:hardware': 3 * 60_000,
+  'deep:throttle': 3 * 60_000,
+  'deep:health': 4 * 60_000,
+  'journal:get': 3 * 60_000,
+  'journal:measure': 4 * 60_000,
 };
 
 let child = null;

@@ -15,3 +15,4 @@ Priorité absolue jusqu'à mi-décembre : prouver qu'OptiPC fonctionne sans risq
 | Phases 3 et 4 | Lancement public en janvier, puis macOS février → mars | [05-phases-3-4-lancement-macos](05-phases-3-4-lancement-macos/README.md) |
 | En pause | Ce qu'on ne construit pas et ce qui le débloquerait | [06-en-pause](06-en-pause/README.md) |
 | Questions ouvertes | Temps disponible, PC de test, testeurs, modèle économique | [07-questions-ouvertes](07-questions-ouvertes/README.md) |
+| Analyse approfondie (0.3) | Démarrage, matériel, santé, journal de mesures : ajouté le 7 déc. à la demande du propriétaire | [08-analyse-approfondie](08-analyse-approfondie/README.md) |

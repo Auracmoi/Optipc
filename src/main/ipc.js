@@ -28,6 +28,8 @@ const FORWARDED = [
   'security:status', 'security:update', 'security:scan', 'security:scanState',
   'security:threats', 'security:removeThreats', 'security:audit',
   'diagnostics:run',
+  'deep:boot', 'deep:hardware', 'deep:throttle', 'deep:health',
+  'journal:get', 'journal:measure',
 ];
 
 // Opérations qui modifient le PC : refusées en mode lecture seule.

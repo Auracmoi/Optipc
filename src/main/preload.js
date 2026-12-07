@@ -57,6 +57,16 @@ contextBridge.exposeInMainWorld('api', {
   diagnostics: {
     run: call('diagnostics:run'),
   },
+  deep: {
+    boot: call('deep:boot'),
+    hardware: call('deep:hardware'),
+    throttle: call('deep:throttle'),
+    health: call('deep:health'),
+  },
+  journal: {
+    get: call('journal:get'),
+    measure: call('journal:measure'),
+  },
   util: {
     showItem: call('shell:showItem'),
     choosePath: call('dialog:choosePath'),
