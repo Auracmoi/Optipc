@@ -47,12 +47,23 @@ test('lancement réel : interface prête, fenêtre réactive, moteur séparé', 
       await win.waitForTimeout(200);
     }
     assert.ok(worst < 500, `processus principal bloqué ${worst} ms`);
-    for (const p of ['monitor', 'cleaner', 'startup', 'security', 'tweaks', 'dashboard']) {
+    for (const p of ['monitor', 'cleaner', 'startup', 'security', 'tweaks', 'deep', 'journal', 'dashboard']) {
       await win.click(`[data-page="${p}"]`);
       await win.waitForTimeout(p === 'monitor' ? 2500 : 600);
     }
     const live = await win.evaluate(() => window.api.monitor.live());
     assert.equal(live.ok, true, 'mesures en direct');
+    // Journal : une vraie mesure (processeur + disque) passe par le moteur et est enregistrée.
+    const measured = await win.evaluate(() => window.api.journal.measure());
+    assert.equal(measured.ok, true, measured.error);
+    assert.ok(measured.data.values.cpuMBs > 0 && measured.data.values.diskMBs > 0);
+    const journal = await win.evaluate(() => window.api.journal.get());
+    assert.equal(journal.data.measures.length, 1);
+    assert.ok(fs.existsSync(path.join(dir, 'journal.json')));
+    // Hors Windows, l'analyse approfondie répond proprement « non disponible ».
+    const deep = await win.evaluate(() => window.api.deep.hardware());
+    assert.equal(deep.ok, true);
+    assert.equal(deep.data.supported, false);
     // Interface servie par le protocole dédié, sans accès aux autres fichiers.
     assert.match(await win.evaluate(() => location.href), /^optipc:\/\/app\//);
     // (L'impossibilité de lire un fichier hors de l'interface est testée dans test/security-policy.test.js ;

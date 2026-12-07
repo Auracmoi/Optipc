@@ -11,6 +11,8 @@
     { id: 'startup', label: 'Démarrage', icon: I.startup },
     { id: 'security', label: 'Sécurité', icon: I.security },
     { id: 'tweaks', label: 'Réglages', icon: I.tweaks },
+    { id: 'deep', label: 'Analyse approfondie', icon: I.search },
+    { id: 'journal', label: 'Journal', icon: I.clock },
   ];
 
   const ctx = {

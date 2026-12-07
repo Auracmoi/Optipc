@@ -171,3 +171,47 @@ test('mode lecture seule : actions grisées et refusées, puis réactivées', as
   await page.waitForFunction(() => !document.body.classList.contains('read-only'));
   assert.equal(await page.locator('.banner:has-text("Mode lecture seule")').count(), 0);
 });
+
+test('analyse approfondie : démarrage, matériel, bridage, santé', async (t) => {
+  const page = await open(t);
+  await go(page, 'deep');
+  await page.waitForSelector('#deep-intro');
+  await page.click('#deep-run');
+  await page.waitForSelector('#deep-boot .boot-bar');
+  assert.equal(await page.locator('#deep-boot .boot-bar').count(), 7);
+  assert.match(await page.textContent('#deep-boot'), /91 s/);
+  // Un nom venant de Windows s'affiche en texte, jamais en HTML.
+  assert.equal(await page.locator('#deep-boot b').count(), 0);
+  assert.match(await page.textContent('#deep-boot'), /<b>Pilote RGB<\/b>/);
+  await page.waitForSelector('#deep-hardware .issue');
+  assert.equal(await page.locator('#deep-hardware .issue').count(), 3);
+  await page.waitForSelector('#deep-health .issue.critical');
+  await page.click('#throttle-btn');
+  await page.waitForSelector('#throttle-result .issue');
+  assert.match(await page.textContent('#throttle-result'), /58 %/);
+  // L'analyse est conservée quand on change de page.
+  await go(page, 'dashboard');
+  await go(page, 'deep');
+  await page.waitForSelector('#deep-hardware .issue');
+  assert.equal(await page.isHidden('#deep-intro'), true);
+  await page.locator('#deep-health details').first().click();
+  await page.screenshot({ path: path.join(SHOTS, 'deep.png'), fullPage: true });
+});
+
+test('journal : mesure, verdicts, annulation proposée seulement si sans effet', async (t) => {
+  const page = await open(t);
+  await go(page, 'journal');
+  await page.waitForSelector('#journal-content table');
+  assert.equal(await page.locator('#journal-content tbody tr').count(), 1);
+  await page.click('#measure-btn');
+  await page.waitForSelector('.toast.success');
+  await page.waitForFunction(() => document.querySelectorAll('#journal-content tbody tr').length === 2);
+  assert.match(await page.textContent('#journal-content tbody tr:first-child'), /-23 %/);
+  assert.match(await page.textContent('#journal-content'), /Démarrage -24 %/);
+  // Un seul bouton d'annulation : le réglage sans effet mesuré.
+  assert.equal(await page.locator('[data-revert]').count(), 1);
+  await page.click('[data-revert="transparency"]');
+  await confirm(page);
+  await page.waitForFunction(() => window.__calls.includes('revert'));
+  await page.screenshot({ path: path.join(SHOTS, 'journal.png'), fullPage: true });
+});

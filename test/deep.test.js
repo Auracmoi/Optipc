@@ -162,6 +162,12 @@ test('journal : mesures comparées à la référence, changements avec impact, �
     assert.equal(built.measures[1].delta.lastBootMs, -25);
     assert.equal(built.changes[0].verdict, 'attente');
     assert.equal(journal.deltaPct(0, 5), null);
+    const reverted = journal.build([
+      { type: 'change', at: ago(3), action: 'tweaks:apply', id: 'animations' },
+      { type: 'change', at: ago(2), action: 'tweaks:revert', id: 'animations' },
+      { type: 'change', at: ago(1), action: 'tweaks:apply', id: 'transparency' },
+    ]);
+    assert.deepEqual(reverted.changes.map((c) => c.reverted), [true, false, false]);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

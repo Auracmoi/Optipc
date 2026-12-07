@@ -23,6 +23,7 @@
     { id: 'animations', title: 'Réduire les animations des fenêtres', description: 'Désactive l\'animation.', impact: 'Moyen', needsRelogin: true, applied: false, canRevert: false },
     { id: 'game-mode', title: 'Activer le mode Jeu', description: 'Priorité au jeu.', impact: 'Élevé (jeux)', needsRelogin: false, applied: true, canRevert: false },
   ];
+  const journalEntries = [];
   let scan = { running: false, type: null, startedAt: null, finishedAt: null, error: null };
   let scanCb = null;
   let readOnly = false;
@@ -94,6 +95,49 @@
         { severity: 'info', id: 'hdd', title: 'Disque dur mécanique détecté', detail: 'Remplacer le disque système par un SSD…', action: null },
         { severity: 'info', id: 'power', title: "Mode d'alimentation : Utilisation normale", detail: 'Le mode « Performances élevées »…', action: { page: 'tweaks', label: 'Optimiser' } },
       ] }, 1500),
+    },
+    deep: {
+      boot: () => ok({ supported: true, denied: false, fastStartup: 1,
+        boots: [95, 88, 102, 79, 91, 84, 97].map((s, i) => ({ at: days(i + 1), totalMs: s * 1000, mainMs: 40000, postMs: s * 1000 - 40000 })),
+        culprits: [
+          { kind: 'Application', name: 'Microsoft Teams', file: 'teams.exe', count: 6, totalDelayMs: 72000, maxDelayMs: 15000, avgDelayMs: 12000 },
+          { kind: 'Service', name: '<b>Pilote RGB</b>', file: 'rgbsvc.exe', count: 3, totalDelayMs: 12000, maxDelayMs: 5000, avgDelayMs: 4000 },
+        ],
+        stats: { count: 7, lastMs: 95000, lastAt: days(1), medianMs: 91000, bestMs: 79000 },
+        findings: [
+          { severity: 'warning', id: 'boot-slow', title: 'Démarrage lent (91 s en temps habituel)', detail: 'Un PC récent démarre en 20 à 40 s.' },
+          { severity: 'warning', id: 'boot-culprit', title: 'Application « Microsoft Teams » ralentit le démarrage', detail: '12 s de retard en moyenne, 6 fois en 30 jours.' },
+        ] }, 300),
+      hardware: () => ok({ supported: true,
+        facts: { cpu: { name: 'Intel Core i5-10400F', cores: 6, threads: 12 }, memory: [{ capacity: 8 * GB, speed: 3200, configured: 2133 }], memorySlots: 4,
+          disks: [{ id: '0', name: 'ST1000DM010', media: 'HDD', bus: 'SATA', system: true, health: 'Healthy' }, { id: '1', name: 'Samsung SSD 970 EVO', media: 'SSD', bus: 'NVMe', wear: 12, temperature: 48 }],
+          gpus: [{ name: 'NVIDIA GeForce GTX 1660' }] },
+        findings: [
+          { severity: 'warning', id: 'ram-xmp', title: 'Mémoire bridée : 2133 MHz au lieu de 3200 MHz', detail: 'Activez le profil XMP dans le BIOS.' },
+          { severity: 'warning', id: 'ram-single', title: 'Une seule barrette de mémoire : mode simple canal', detail: 'Ajoutez une seconde barrette identique.' },
+          { severity: 'warning', id: 'system-hdd', title: 'Windows est installé sur un disque dur mécanique', detail: 'Passez à un SSD.' },
+        ] }, 400),
+      throttle: () => ok({ supported: true, loadPct: 98, perfPct: 58, effectiveMHz: 1682, maxMHz: 2900, onBattery: false, verdict: 'bride',
+        finding: { severity: 'warning', id: 'cpu-throttled', title: 'Processeur bridé : 58 % de sa vitesse sous charge', detail: 'Dépoussiérez les ventilateurs.' } }, 600),
+      health: () => ok({ supported: true,
+        facts: { days: 14, tasks: [{ name: 'GameLauncherUpdate', exe: 'C:\\Program Files\\Launcher\\update.exe', onBoot: false }], services: [{ name: 'RgbSvc', display: 'Service RGB', state: 'Running', path: 'C:\\Program Files\\RGB\\svc.exe' }] },
+        findings: [
+          { severity: 'critical', id: 'whea', title: '3 erreur(s) matérielle(s) signalée(s) par Windows (WHEA)', detail: 'Revenez aux réglages d\'usine du BIOS.' },
+          { severity: 'info', id: 'hidden-tasks', title: '1 tâche(s) planifiée(s) se lancent au démarrage', detail: 'Vérifiez la liste.' },
+        ] }, 500),
+    },
+    journal: {
+      get: () => ok({ bootsKnown: 7, entries: journalEntries.length + 2,
+        measures: [
+          { type: 'measure', at: days(9), label: null, values: { cpuMBs: 1450, diskMBs: 120, lastBootMs: 98000, freeMemMB: 2100 }, delta: { cpuMBs: 0, diskMBs: 0, lastBootMs: 0 } },
+          ...journalEntries,
+        ],
+        changes: [
+          { type: 'change', at: days(8), action: 'startup:toggle', id: 'HKCU_RUN|Teams', label: 'Teams désactivé au démarrage', verdict: 'gain', deltaPct: -24, beforeMs: 98000, afterMs: 74000, reliable: true, samples: { before: 3, after: 3 } },
+          { type: 'change', at: days(6), action: 'tweaks:apply', id: 'transparency', label: 'Désactiver la transparence', verdict: 'neutre', deltaPct: 2, beforeMs: 74000, afterMs: 75500, reliable: true, samples: { before: 3, after: 3 } },
+          { type: 'change', at: days(0.1), action: 'tweaks:apply', id: 'animations', label: 'Réduire les animations des fenêtres', verdict: 'attente', deltaPct: null, beforeMs: 75000, afterMs: null, reliable: false },
+        ] }, 200),
+      measure: () => { journalEntries.push({ type: 'measure', at: new Date().toISOString(), label: null, values: { cpuMBs: 1500, diskMBs: 118, lastBootMs: 75000, freeMemMB: 2600 }, delta: { cpuMBs: 3, diskMBs: -2, lastBootMs: -23 } }); return ok(journalEntries[journalEntries.length - 1], 300); },
     },
     util: { showItem: () => ok(true), choosePath: () => ok(null), copy: () => ok(true) },
   };

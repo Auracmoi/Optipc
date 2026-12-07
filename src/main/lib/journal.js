@@ -130,7 +130,13 @@ function build(entries, boots = []) {
       ? { cpuMBs: deltaPct(ref.cpuMBs, m.values.cpuMBs), diskMBs: deltaPct(ref.diskMBs, m.values.diskMBs), lastBootMs: deltaPct(ref.lastBootMs, m.values.lastBootMs) }
       : null,
   }));
-  const changes = entries.filter((e) => e.type === 'change');
+  const changes = entries
+    .filter((e) => e.type === 'change')
+    .map((c, i, all) => ({
+      ...c,
+      // Un réglage annulé ensuite ne peut plus être annulé une seconde fois.
+      reverted: c.action === 'tweaks:apply' && all.slice(i + 1).some((x) => x.action === 'tweaks:revert' && x.id === c.id),
+    }));
   return { measures: withDelta, changes: boot.impactOf(changes, boots), entries: entries.length };
 }
 
