@@ -254,4 +254,4 @@ async function getPowerScheme() {
   return scheme ? { ...scheme, isHighPerformance: scheme.guid === HIGH_PERF_GUID } : null;
 }
 
-module.exports = { init, list, apply, revert, createRestorePoint, getPowerScheme, parseActiveScheme, REGISTRY_TWEAKS, HIGH_PERF_GUID };
+module.exports = { init, list, apply, revert, createRestorePoint, getPowerScheme, parseActiveScheme, REGISTRY_TWEAKS, HIGH_PERF_GUID, READ_SCRIPT };

@@ -12,6 +12,8 @@ Application de bureau (Electron) qui diagnostique, surveille, nettoie et sécuri
 | **Démarrage** | Liste des programmes lancés à l'ouverture de session (registre + dossiers Démarrage) avec éditeur. Désactivation réversible, par la même méthode que le Gestionnaire des tâches. |
 | **Sécurité** | État de Microsoft Defender, de la protection en temps réel, des définitions et du pare-feu. Analyses rapide, complète, d'un dossier ou d'un fichier. Historique et suppression des menaces. **Analyse avancée** (voir plus bas). |
 | **Réglages** | Mode « Performances élevées », transparence, animations, mode Jeu, enregistrement Game DVR. Point de restauration système automatique avant la première modification. Chaque réglage peut être annulé. |
+| **Analyse approfondie** | Lecture seule. **Démarrage** : historique des temps mesurés par Windows et coupables nommés (applications, pilotes, services). **Matériel** : mémoire bridée (XMP), simple canal, Windows sur disque dur, santé SMART des disques, TRIM, fichier d'échange, pilote graphique, test de bridage du processeur sous charge. **Santé** : écrans bleus, erreurs matérielles WHEA, arrêts inattendus, plantages par application, erreurs disque, redémarrage en attente, mémoire engagée, fuites, tâches planifiées et services tiers lancés au démarrage. |
+| **Journal** | Mini-tests reproductibles (processeur, disque), chaque changement fait par OptiPC daté, et son effet réel sur le temps de démarrage (médiane avant/après). Un réglage sans effet mesuré peut être annulé en un clic. |
 
 ### Analyse avancée des menaces
 
@@ -91,7 +93,13 @@ npm run check:windows
 
 Chaque lecture système (mesures, nettoyage en mode mesure, démarrage, réglages, Defender, analyse avancée, diagnostic) est exécutée et vérifiée. Rien n'est supprimé ni modifié.
 
-3. **Les actions qui modifient le PC** se vérifient à la main, sur une machine de test, avec la liste de la [phase 1 du plan](docs/plan-de-developpement-optipc/02-phase-1-fiabilite/README.md).
+3. **Sans installer OptiPC** : le script `outils/analyse-approfondie.ps1` fait les mêmes lectures que l'application (même code) et écrit `OptiPC-analyse.json` sur le Bureau. Dans un terminal administrateur :
+
+```bash
+powershell -ExecutionPolicy Bypass -File outils/analyse-approfondie.ps1
+```
+
+4. **Les actions qui modifient le PC** se vérifient à la main, sur une machine de test, avec la liste de la [phase 1 du plan](docs/plan-de-developpement-optipc/02-phase-1-fiabilite/README.md).
 
 ## Tests
 
@@ -99,13 +107,13 @@ Chaque lecture système (mesures, nettoyage en mode mesure, démarrage, réglage
 npm test
 ```
 
-45 tests unitaires : sécurité du nettoyage (liens symboliques, fichiers récents, chemins interdits), règles du diagnostic, garde-fous de fermeture des processus, mode lecture seule, lecture des réponses de Windows, scripts PowerShell, cohérence entre l'interface, le relais et le moteur, politique de sécurité (protocole, liens externes, expéditeurs), token de mise à jour jamais suivi par git.
+56 tests unitaires : sécurité du nettoyage (liens symboliques, fichiers récents, chemins interdits), règles du diagnostic, garde-fous de fermeture des processus, mode lecture seule, lecture des réponses de Windows, scripts PowerShell, cohérence entre l'interface, le relais et le moteur, politique de sécurité (protocole, liens externes, expéditeurs), token de mise à jour jamais suivi par git, analyse du démarrage, du matériel et de la santé, journal de mesures, script autonome à jour et sans commande d'écriture.
 
 ```bash
 npm run test:e2e
 ```
 
-10 tests de bout en bout : la vraie application Electron (lancement, réactivité, moteur séparé, lecture seule conservée au redémarrage) et chaque écran avec un faux PC Windows (`test/e2e/mock-windows-api.js`). Ils demandent Playwright et son Chromium (`npm i -D playwright` puis `npx playwright install chromium`). Sous Linux sans écran, préfixer par `xvfb-run -a`.
+12 tests de bout en bout : la vraie application Electron (lancement, réactivité, moteur séparé, vraie mesure du journal, lecture seule conservée au redémarrage) et chaque écran avec un faux PC Windows (`test/e2e/mock-windows-api.js`). Ils demandent Playwright et son Chromium (`npm i -D playwright` puis `npx playwright install chromium`). Sous Linux sans écran, préfixer par `xvfb-run -a`.
 
 ## Structure
 
@@ -126,8 +134,14 @@ src/
       tweaks.js         Réglages + point de restauration
       security.js       Defender + analyse avancée
       diagnostics.js    Détection des problèmes et score
+      boot.js           Temps de démarrage et coupables (journal Windows)
+      hardware.js       Goulots matériels, SMART, test de bridage
+      health.js         Plantages, WHEA, démarrage caché
+      journal.js        Mesures avant/après et effet des changements
   renderer/             Interface (HTML/CSS/JS sans framework)
 test/                   Tests automatiques
+outils/                 Script d'analyse autonome (généré : npm run build:analysis)
+docs/astuces-performance/  Carnet des astuces (fiables et à éviter) et journal des mesures
 build/icon.png          Icône de l'application
 ```
 

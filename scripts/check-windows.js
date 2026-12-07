@@ -18,6 +18,15 @@ const tweaks = require('../src/main/lib/tweaks');
 const security = require('../src/main/lib/security');
 const diagnostics = require('../src/main/lib/diagnostics');
 const system = require('../src/main/lib/system');
+const boot = require('../src/main/lib/boot');
+const hardware = require('../src/main/lib/hardware');
+const health = require('../src/main/lib/health');
+const journal = require('../src/main/lib/journal');
+const analysisScript = require('./build-analysis-script');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFile } = require('node:child_process');
 
 if (process.platform !== 'win32') {
   console.error('Ce contrôle se lance sur Windows uniquement.');
@@ -102,6 +111,61 @@ check('Diagnostic complet', async () => {
   const d = await diagnostics.run({ isAdmin: await system.isAdmin() });
   must(d.score >= 0 && d.score <= 100, `score invalide : ${d.score}`);
   return `score ${d.score}/100, ${d.issues.length} problème(s)`;
+});
+
+check('Analyse approfondie : démarrage', async () => {
+  const b = await boot.analyze();
+  must(b.supported && Array.isArray(b.boots) && Array.isArray(b.culprits), 'réponse mal formée');
+  if (b.denied) return 'journal réservé aux administrateurs (attendu sans droits)';
+  return `${b.stats.count} démarrage(s) mesuré(s), médiane ${b.stats.medianMs ?? '?'} ms, ${b.culprits.length} coupable(s)`;
+});
+
+check('Analyse approfondie : matériel', async () => {
+  const h = await hardware.collect();
+  must(h.supported && h.facts && h.facts.cpu && h.facts.cpu.name, 'processeur introuvable');
+  must(Array.isArray(h.facts.memory) && Array.isArray(h.facts.disks) && Array.isArray(h.facts.gpus), 'listes attendues');
+  must(h.findings.every((f) => f.id && f.title && ['critical', 'warning', 'info'].includes(f.severity)), 'constat mal formé');
+  return `${h.facts.memory.length} barrette(s), ${h.facts.disks.length} disque(s) (système : ${h.facts.disks.find((d) => d.system)?.media || '?'}), TRIM ${h.facts.trimDisabled ?? '?'}, ${h.findings.length} constat(s)`;
+});
+
+check('Analyse approfondie : test de bridage (5 s de charge)', async () => {
+  const t = await hardware.throttleTest();
+  must(t.supported && typeof t.verdict === 'string', 'réponse mal formée');
+  return `verdict ${t.verdict}, charge ${t.loadPct ?? '?'} %, vitesse ${t.perfPct ?? '?'} %`;
+});
+
+check('Analyse approfondie : santé et démarrage caché', async () => {
+  const h = await health.collect();
+  must(h.supported && h.facts.days === health.DAYS, 'réponse mal formée');
+  must(Array.isArray(h.facts.tasks) && Array.isArray(h.facts.services), 'listes attendues');
+  return `${h.facts.tasks.length} tâche(s) au démarrage, ${h.facts.services.length} service(s) tiers, ${h.findings.length} constat(s)`;
+});
+
+check('Journal : mini-tests processeur et disque', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'optipc-check-'));
+  try {
+    journal.init({ userDataDir: dir });
+    const m = await journal.measure({ label: 'contrôle' });
+    must(m.values.cpuMBs > 0 && m.values.diskMBs > 0, 'mesure vide');
+    return `processeur ${m.values.cpuMBs} Mo/s, disque ${m.values.diskMBs} Mo/s, dernier démarrage ${m.values.lastBootMs ?? '?'} ms`;
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+check('Script autonome outils/analyse-approfondie.ps1', async () => {
+  const out = path.join(os.tmpdir(), `optipc-analyse-${process.pid}.json`);
+  fs.rmSync(out, { force: true });
+  await new Promise((resolve, reject) => {
+    execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', analysisScript.OUTPUT, '-OutFile', out], { timeout: 5 * 60_000, windowsHide: true }, (err, stdout, stderr) =>
+      err ? reject(new Error(`${err.message} ${stderr}`.trim())) : resolve(stdout));
+  });
+  must(fs.existsSync(out), `fichier absent : ${out}`);
+  const r = JSON.parse(fs.readFileSync(out, 'utf8').replace(/^\uFEFF/, ''));
+  const failedParts = analysisScript.PARTS.filter((p) => !r[p.key] || r[p.key].error).map((p) => `${p.key} (${r[p.key]?.error || 'absent'})`);
+  must(!failedParts.length, `parties en échec : ${failedParts.join(', ')}`);
+  fs.rmSync(out, { force: true });
+  return `${analysisScript.PARTS.length} parties lues sans erreur`;
 });
 
 (async () => {

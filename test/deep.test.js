@@ -177,3 +177,16 @@ test('journal : mini-tests processeur et disque', async () => {
   assert.ok(journal.cpuBench(200) > 0);
   assert.ok((await journal.diskBench(8)) > 0);
 });
+
+test('script autonome à jour, lecture seule, encodé pour Windows PowerShell 5.1', () => {
+  const gen = require('../scripts/build-analysis-script');
+  const onDisk = fs.readFileSync(gen.OUTPUT, 'utf8');
+  assert.equal(onDisk, gen.build(), 'relancez : npm run build:analysis');
+  assert.ok(onDisk.startsWith('﻿'), 'BOM UTF-8 présent');
+  assert.ok(!/\r(?!\n)|[^\r]\n/.test(onDisk), 'fins de ligne Windows (CRLF)');
+  // Aucune commande d'écriture n'est embarquée.
+  for (const forbidden of [/Set-ItemProperty/i, /New-ItemProperty/i, /Remove-Item/i, /powercfg\s+\/setactive/i, /Checkpoint-Computer/i, /Disable-ScheduledTask/i, /Stop-Process/i, /Invoke-WebRequest|Invoke-RestMethod/i]) {
+    assert.ok(!forbidden.test(onDisk), `commande interdite : ${forbidden}`);
+  }
+  assert.equal(gen.PARTS.length, 7);
+});

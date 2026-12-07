@@ -1,4 +1,4 @@
-# Publication d'une version : poussez une étiquette « v0.2.0 » (identique à "version" dans package.json).
+# Publication d'une version : poussez une étiquette « v0.3.0 » (identique à "version" dans package.json).
 # GitHub construit l'installateur Windows et le publie dans Releases, avec latest.yml pour la mise à jour automatique.
 #
 # Prérequis (une seule fois) : secret OPTIPC_UPDATE_TOKEN = token GitHub à grain fin,
