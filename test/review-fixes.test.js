@@ -6,7 +6,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+require('./helpers/electron-stub');
 const cleaner = require('../src/main/lib/cleaner');
+const powershell = require('../src/main/lib/powershell');
 const config = require('../src/main/config');
 const { WRITE_CHANNELS } = require('../src/main/ipc');
 
@@ -58,7 +60,12 @@ test('antivirus : deux demandes rapprochées ne lancent pas deux analyses', asyn
   const real = Object.getOwnPropertyDescriptor(process, 'platform');
   Object.defineProperty(process, 'platform', { value: 'win32' });
   t.after(() => Object.defineProperty(process, 'platform', real));
-  delete require.cache[require.resolve('../src/main/lib/security')];
+  // Doublure de PowerShell : aucune vraie analyse Defender. Posée avant de recharger security.js, qui copie la fonction au chargement.
+  let failScan;
+  const run = t.mock.method(powershell, 'runPowerShell', () => new Promise((_, reject) => { failScan = reject; }));
+  const securityId = require.resolve('../src/main/lib/security');
+  delete require.cache[securityId];
+  t.after(() => { delete require.cache[securityId]; });
   const security = require('../src/main/lib/security');
   let done;
   const finished = new Promise((r) => { done = r; });
@@ -69,9 +76,14 @@ test('antivirus : deux demandes rapprochées ne lancent pas deux analyses', asyn
   ]);
   assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
   assert.match(results.find((r) => r.status === 'rejected').reason.message, /déjà en cours/);
-  await finished; // ici PowerShell est absent : l'analyse se termine en erreur, et l'état est libéré
+  assert.equal(run.mock.callCount(), 1, 'une seule analyse lancée');
+  assert.deepEqual(run.mock.calls[0].arguments[1].args, { type: 'CustomScan', path: path.resolve(target) });
+  assert.equal(security.getScanState().running, true);
+  failScan(new Error('échec simulé')); // l'analyse se termine en erreur, et l'état est libéré
+  assert.equal((await finished).error, 'échec simulé');
   assert.equal(security.getScanState().running, false);
   // Un chemin inexistant annule la réservation.
   await assert.rejects(security.startScan({ type: 'CustomScan', path: path.join(target, 'nexiste-pas-xyz') }), /n'existe pas/);
   assert.equal(security.getScanState().running, false);
+  assert.equal(run.mock.callCount(), 1, 'aucune analyse pour un chemin inexistant');
 });

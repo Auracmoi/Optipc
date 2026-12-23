@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+require('./helpers/electron-stub');
 const config = require('../src/main/config');
 const { WRITE_CHANNELS, FORWARDED, guarded } = require('../src/main/ipc');
 
