@@ -6,6 +6,7 @@ const { encodeScript, firstMeaningfulLine, asArray, runPowerShell, MAX_SCRIPT_CH
 const startup = require('../src/main/lib/startup');
 const tweaks = require('../src/main/lib/tweaks');
 const security = require('../src/main/lib/security');
+const monitor = require('../src/main/lib/monitor');
 
 test('encodeScript produit de l\'UTF-16LE base64 contenant le préambule et le script', () => {
   const decoded = Buffer.from(encodeScript('Write-Output "été"'), 'base64').toString('utf16le');
@@ -35,6 +36,7 @@ test('tous les scripts PowerShell tiennent dans la limite de la ligne de command
   const scripts = {
     'startup.LIST': startup.LIST_SCRIPT,
     'startup.TOGGLE': startup.TOGGLE_SCRIPT,
+    'monitor.LIVE': monitor.SCRIPTS.LIVE_SCRIPT,
     ...Object.fromEntries(Object.entries(security.SCRIPTS).map(([k, v]) => [`security.${k}`, v])),
   };
   for (const [name, s] of Object.entries(scripts)) {

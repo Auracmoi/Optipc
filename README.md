@@ -107,7 +107,7 @@ powershell -ExecutionPolicy Bypass -File outils/analyse-approfondie.ps1
 npm test
 ```
 
-59 tests unitaires : sécurité du nettoyage (liens symboliques, fichiers récents, chemins interdits), règles du diagnostic, garde-fous de fermeture des processus, mode lecture seule, lecture des réponses de Windows, scripts PowerShell, cohérence entre l'interface, le relais et le moteur, politique de sécurité (protocole, liens externes, expéditeurs), token de mise à jour jamais suivi par git, analyse du démarrage, du matériel et de la santé, journal de mesures, script autonome à jour et sans commande d'écriture.
+68 tests unitaires : sécurité du nettoyage (liens symboliques, fichiers récents, chemins interdits), règles du diagnostic, garde-fous de fermeture des processus, mode lecture seule, mesures en direct, lecture des réponses de Windows, scripts PowerShell, cohérence entre l'interface, le relais et le moteur, politique de sécurité (protocole, liens externes, expéditeurs), token de mise à jour jamais suivi par git, analyse du démarrage, du matériel et de la santé, journal de mesures, script autonome à jour et sans commande d'écriture.
 
 ```bash
 npm run test:e2e
@@ -128,6 +128,7 @@ src/
     log.js              Journal %APPDATA%\OptiPC\logs\optipc.log
     lib/
       powershell.js     Exécution sûre de PowerShell
+      ps-session.js     PowerShell gardé ouvert pour les mesures en direct
       monitor.js        Mesures en direct, processus
       cleaner.js        Nettoyage du disque
       startup.js        Programmes au démarrage

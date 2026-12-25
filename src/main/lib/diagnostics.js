@@ -122,7 +122,7 @@ async function run({ isAdmin }) {
   }
 
   const [live, info, procs, startupList, power, sec, threats, junk] = await Promise.all([
-    safe(monitor.getLiveMetrics()),
+    safe(monitor.getLiveMetrics({ fresh: true })),
     safe(monitor.getStaticInfo()),
     safe(monitor.getProcesses()),
     isWin ? safe(startup.list()) : null,

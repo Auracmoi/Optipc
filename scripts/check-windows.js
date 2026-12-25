@@ -26,7 +26,8 @@ const analysisScript = require('./build-analysis-script');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFile } = require('node:child_process');
+const { execFile, execFileSync } = require('node:child_process');
+const { encodeScript } = require('../src/main/lib/powershell');
 
 if (process.platform !== 'win32') {
   console.error('Ce contrôle se lance sur Windows uniquement.');
@@ -54,6 +55,9 @@ check('Mesures en direct', async () => {
   const l = await monitor.getLiveMetrics();
   must(l.cpu.load >= 0 && l.cpu.load <= 100, `charge processeur incohérente : ${l.cpu.load}`);
   must(l.disks.some((d) => /^c:?\\?$/i.test(d.mount)), 'disque C: introuvable');
+  // Une panne réseau s'afficherait comme un débit de 0 : on vérifie la réponse brute.
+  const raw = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encodeScript(monitor.SCRIPTS.LIVE_SCRIPT)], { input: '{"id":1,"slow":false}\n', encoding: 'utf8', timeout: 60_000, windowsHide: true });
+  must(JSON.parse(raw.trim()).data?.net, 'compteurs réseau illisibles');
   return `CPU ${l.cpu.load} %, RAM ${l.memory.percent} %, ${l.disks.length} disque(s)`;
 });
 
